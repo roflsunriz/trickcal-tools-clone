@@ -6,6 +6,10 @@ Keep a Changelogに従い、公開前の変更はUnreleasedに集約します。
 
 ## [Unreleased]
 
+### Changed
+
+- TypeScriptを7.1系、Bunを1.5.0へ更新し、ESLint／PrettierをBunネイティブlint／formatへ移行した。データ更新スクリプトのJSON整形もBunのformatterを使うようにした。
+
 ### Fixed
 
 - READMEでfindings.mdへの案内に置き換わっていた本文を復元し、構成・開発・検証の説明をREADMEから直接読めるようにした。移動後のREADME更新は保持した。

@@ -124,7 +124,9 @@ export function summarizeWikiChanges(before: SweepData, after: SweepData) {
   });
 }
 
-export async function fetchWikiDropTable(fetcher: typeof fetch = fetch) {
+type Fetcher = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+
+export async function fetchWikiDropTable(fetcher: Fetcher = fetch) {
   async function fetchHtml(url: string | URL) {
     const response = await fetcher(url, { signal: AbortSignal.timeout(30_000) });
     if (!response.ok) throw new Error(`wikiの取得に失敗しました: HTTP ${response.status} (${url})`);

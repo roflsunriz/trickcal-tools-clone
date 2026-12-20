@@ -1,7 +1,6 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { format, resolveConfig } from "prettier";
 import {
   extractWikiDropTable,
   fetchWikiDropTable,
@@ -36,6 +35,16 @@ async function readOptional(path: string) {
   }
 }
 
+function formatJson(value: unknown, filepath: string) {
+  const result = Bun.spawnSync(["bun", "fmt", "--stdin-filepath", filepath], {
+    stdin: new TextEncoder().encode(JSON.stringify(value, null, 2)),
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if (!result.success) throw new Error(result.stderr.toString());
+  return result.stdout.toString();
+}
+
 async function main() {
   const args = process.argv.slice(2);
   if (args.some((arg) => arg !== "--check")) throw new Error("使い方: bun run data:update [--check]");
@@ -47,12 +56,11 @@ async function main() {
   const drops = mergeRankTenDrops(parseWikiStageDrops(table, current), rankTen.drops);
   const updated = mergeWikiStageDrops(current, drops);
   const changes = summarizeWikiChanges(current, updated);
-  const config = await resolveConfig(dataPath);
-  const formatted = await format(JSON.stringify(updated, null, 2), { ...config, parser: "json" });
+  const formatted = formatJson(updated, dataPath);
   const previousSnapshot = await readOptional(snapshotPath);
   const snapshotChanged = !previousSnapshot || extractWikiDropTable(previousSnapshot).replace(/>\s+</g, "><") !== table;
   const sourceBefore = await readOptional(rankTenSourcePath);
-  const sourceAfter = await format(JSON.stringify(rankTen.source), { ...config, parser: "json" });
+  const sourceAfter = formatJson(rankTen.source, rankTenSourcePath);
   const assetFiles = await Promise.all(
     rankTen.assets.map(async (asset) => {
       const path = fileURLToPath(new URL(`../public/assets/gears/rank-10/${asset.filename}`, import.meta.url));

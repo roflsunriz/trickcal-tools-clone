@@ -1,0 +1,5 @@
+[lint]
+ignorePatterns = ["dist/", "node_modules/"]
+
+[lint.rules]
+"react/only-export-components" = ["warn", { allowConstantExport = true }]

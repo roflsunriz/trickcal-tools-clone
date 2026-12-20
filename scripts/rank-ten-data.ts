@@ -199,7 +199,9 @@ export function mergeRankTenDrops(wiki: WikiStageDrops, supplement: WikiStageDro
   return merged;
 }
 
-export async function fetchRankTenSource(fetcher: typeof fetch = fetch) {
+type Fetcher = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+
+export async function fetchRankTenSource(fetcher: Fetcher = fetch) {
   async function get(url: string) {
     const response = await fetcher(url, { signal: AbortSignal.timeout(30_000) });
     if (!response.ok) throw new Error(`Rank 10: 取得失敗 HTTP ${response.status} (${url})`);

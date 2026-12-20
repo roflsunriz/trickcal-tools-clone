@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { format, resolveConfig } from "prettier";
 import {
   apostleSourceUrl,
   boardSourceUrl,
@@ -85,6 +84,16 @@ function sameFile(file: GeneratedFile, before: Buffer | undefined) {
   return Buffer.compare(before, file.after as Buffer) === 0;
 }
 
+function formatJson(value: unknown, filepath: string) {
+  const result = Bun.spawnSync(["bun", "fmt", "--stdin-filepath", filepath], {
+    stdin: new TextEncoder().encode(JSON.stringify(value, null, 2)),
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if (!result.success) throw new Error(result.stderr.toString());
+  return result.stdout.toString();
+}
+
 async function main() {
   const args = process.argv.slice(2);
   if (args.some((arg) => arg !== "--check")) throw new Error("使い方: bun scripts/update-community-data.ts [--check]");
@@ -107,24 +116,19 @@ async function main() {
   const assets = await mapWithConcurrency([...assetSources], 8, ([path, sourceUrl]) => downloadAsset(path, sourceUrl));
   assets.sort((a, b) => a.path.localeCompare(b.path, "ja"));
 
-  const config = await resolveConfig(dataPath);
-  const formatted = await format(JSON.stringify(data, null, 2), { ...config, parser: "json" });
-  const manifest = await format(
-    JSON.stringify(
-      {
-        schemaVersion: 1,
-        assets: assets.map((asset) => ({
-          path: asset.path,
-          sourceUrl: asset.sourceUrl,
-          mimeType: asset.mimeType,
-          bytes: asset.bytes,
-          sha256: asset.sha256,
-        })),
-      },
-      null,
-      2,
-    ),
-    { ...config, parser: "json" },
+  const formatted = formatJson(data, dataPath);
+  const manifest = formatJson(
+    {
+      schemaVersion: 1,
+      assets: assets.map((asset) => ({
+        path: asset.path,
+        sourceUrl: asset.sourceUrl,
+        mimeType: asset.mimeType,
+        bytes: asset.bytes,
+        sha256: asset.sha256,
+      })),
+    },
+    assetManifestPath,
   );
   const files: GeneratedFile[] = [
     { path: dataPath, after: formatted, text: true },

@@ -121,7 +121,7 @@ describe("Rank 10 equipment source", () => {
 
   it("fetches source pages and validates every downloaded image with a fake network", async () => {
     const pages = [...source.chapters.map(chapterPage), ...source.recipes];
-    const fetcher: typeof fetch = async (url) => {
+    const fetcher: (url: RequestInfo | URL, options?: RequestInit) => Promise<Response> = async (url) => {
       const index = rankTenSourceUrls.indexOf(String(url));
       if (index >= 0) return new Response(pages[index]);
       const asset = source.assets.find((asset) => asset.url === String(url));

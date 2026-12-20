@@ -124,7 +124,7 @@ describe("wiki equipment data import", () => {
 
   it("fetches the lazy table and records its source date without live network requests", async () => {
     const requests: string[] = [];
-    const fetcher: typeof fetch = async (url, options) => {
+    const fetcher: (url: RequestInfo | URL, options?: RequestInit) => Promise<Response> = async (url, options) => {
       expect(options?.signal).toBeDefined();
       requests.push(String(url));
       return new Response(requests.length === 1 ? page : snapshot);
